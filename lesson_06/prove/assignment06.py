@@ -1,7 +1,7 @@
 """
 Course: CSE 351
 Assignment: 06
-Author: [Your Name]
+Author: Tristan Maughan
 
 Instructions:
 
@@ -37,14 +37,14 @@ def create_folder_if_not_exists(folder_path):
         print(f"Created folder: {folder_path}")
 
 # ---------------------------------------------------------------------------
+def task_smooth_image(image, kernel_size):
+    return cv2.GaussianBlur(image, kernel_size, 0)
+
+# ---------------------------------------------------------------------------
 def task_convert_to_grayscale(image):
     if len(image.shape) == 2 or (len(image.shape) == 3 and image.shape[2] == 1):
         return image # Already grayscale
     return cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-
-# ---------------------------------------------------------------------------
-def task_smooth_image(image, kernel_size):
-    return cv2.GaussianBlur(image, kernel_size, 0)
 
 # ---------------------------------------------------------------------------
 def task_detect_edges(image, threshold1, threshold2):

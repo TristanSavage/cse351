@@ -2,7 +2,7 @@
 Course: CSE 351 
 Assignment: 08 Prove Part 2
 File:   prove_part_2.py
-Author: <Add name here>
+Author: Tristan Maughan
 
 Purpose: Part 2 of assignment 8, finding the path to the end of a maze using recursion.
 
@@ -21,11 +21,17 @@ position:
 
 What would be your strategy?
 
-<Answer here>
+The idea that I am imagining is that I would create a list to hold x-y coordinate tuples, duplicate that
+list everytime a successful move is made, append the coordinates of the new position to the duplicated
+list, and then feed that list into the recursive thread function to repeat this process. Finally, only
+the thread that finds the end would return its list, and then that returned list could be used to change
+the colors of the coordinates it contains to reveal the full path.
 
 Why would it work?
 
-<Answer here>
+I believe it would work because each thread would hold its own unique list of position tuples that
+lead from the start to its current position, and accessing only the final thread's list would
+be adequate in obtaining the full path from the start to the finish of the maze.
 
 """
 
@@ -84,8 +90,82 @@ def get_color():
 def solve_find_end(maze):
     """ Finds the end position using threads. Nothing is returned. """
     # When one of the threads finds the end position, stop all of them.
+    global thread_count
+    threads = []
+    x0, y0 = maze.get_start_pos()
+
+    # maze_lock = threading.Lock()
+
+    def thread_recursive_search(maze, x, y, color, threads_list):
+        global stop
+        global thread_count
+
+        maze.move(x,y, color)
+
+        if maze.at_end(x,y):
+            # print("Spot 1")
+            stop = True
+            return
+
+        if stop:
+            # print("Spot 2")
+            return
+
+        num_moves = maze.get_possible_moves(x,y)
+
+        # with maze_lock:
+        if num_moves != 0:
+            # print("Spot 3")
+            for move in set(maze.get_possible_moves(x,y)):
+                row, col = move
+                # print("Spot 3.5")
+
+                if not maze.can_move_here(row, col):
+                    num_moves -= 1
+                    # print("Spot 4")
+
+        if num_moves == 0:
+            # print("Spot 5")
+            return
+
+        i = 1
+        all_moves = len(maze.get_possible_moves(x,y))
+        for move in set(maze.get_possible_moves(x,y)):
+            # print("Number of moves:", all_moves, "i =", i)
+            row, col = move
+            # print("Spot 6")
+
+            # maze_lock.acquire()
+            if maze.can_move_here(row,col):
+                if i == all_moves:
+                    thread_recursive_search(maze, row, col, color, threads_list)
+                    # maze_lock.release()
+                    # print("Spot 7")
+
+                else:
+                    i += 1
+                    new_color = get_color()
+                    new_thread = threading.Thread(target=thread_recursive_search,args=(maze, row, col, new_color, threads_list))
+                    new_thread.start()
+                    # maze_lock.release()
+                    # print("Thread Created")
+                    thread_count += 1
+                    threads_list.append(new_thread)
+                    # print("Spot 8")
+
+    first_color = get_color()
+    first_thread = threading.Thread(target=thread_recursive_search,args=(maze, x0, y0, first_color, threads))
+    first_thread.start()
+    thread_count += 1
+    threads.append(first_thread)
+
+    for t in threads:
+        t.join()
+
+
     global stop
     stop = False
+
 
 
 
@@ -136,7 +216,7 @@ def find_ends(log):
         ('large.bmp', False),
         ('large-loops.bmp', False),
         ('large-squares.bmp', False),
-        ('large-open.bmp', False)
+        ('large-open.bmp', False),
     )
 
     log.write('*' * 40)

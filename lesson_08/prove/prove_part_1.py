@@ -2,7 +2,7 @@
 Course: CSE 251 
 Assignment: 08 Prove Part 1
 File:   prove_part_1.py
-Author: <Add name here>
+Author: Tristan Maughan
 
 Purpose: Part 1 of assignment 8, finding the path to the end of a maze using recursion.
 
@@ -34,11 +34,45 @@ def solve_path(maze):
     """ Solve the maze and return the path found between the start and end positions.  
         The path is a list of positions, (x, y) """
     path = []
+    
     # TODO: Solve the maze recursively while tracking the correct path.
-
     # Hint: You can create an inner function to do the recursion
+    
+    END_FOUND = False   # Initialize nonlocal variable for recursive function
+    x0, y0 = maze.get_start_pos()   # Get start position (x0,y0) for maze
 
-    return path
+    # Recursive function to run through maze and identify a path to the end
+    def recurs_function(x, y):
+        nonlocal END_FOUND
+
+        # Change color of current position to RED
+        maze.move(x, y, COLOR)
+
+        # Base case — end of maze is found
+        if maze.at_end(x, y):
+            path.append((x,y))  # Add end-position to path list
+            END_FOUND = True # Alter end-condition for recursion to True
+            return # End recursion
+        
+        # For loop to execute recursion for each available 1-step move from current position
+        for move in maze.get_possible_moves(x,y):
+            row, col = move # update 'current' (x,y) to next "move" being taken
+            
+            # Check if new position has already been moved to previously
+            if maze.can_move_here(row,col):
+                recurs_function(row, col)   # Execute recursion on new 'current' position
+
+            # Check if end of maze has been found (Base case)
+            if END_FOUND:
+                path.append((row, col)) # Append current position to path-list
+                return # End this layer of recursion
+            
+            # Alter current position's color to GREY
+            maze.restore(row, col)
+
+    # Begin recursion with initial maze position (x0,y0)
+    recurs_function(x0, y0)
+    return path # Return path to end in a list of positions
 
 
 def get_path(log, filename):

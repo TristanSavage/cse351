@@ -2,7 +2,7 @@
 Course: CSE 351 
 Week: 07 Team
 File:   team.py
-Author: <Add name here>
+Author: Tristan Maughan
 
 Purpose: Solve the Dining philosophers problem to practice skills you have learned so far in this course.
 

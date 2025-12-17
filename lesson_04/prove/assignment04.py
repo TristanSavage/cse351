@@ -1,7 +1,20 @@
 """
 Course    : CSE 351
 Assignment: 04
-Student   : <your name here>
+Student   : Tristan Maughan
+
+3. Slightly Deficient
+
+1-2 sentence Justification: Program is capable of running under 60 seconds, but not
+consistently. Factors that contribute to randomness in run-duration cause the program
+to oscillate between about 59 - 63 seconds. Also, Phoenix consistently fails to pass
+the verification test...
+
+Additional Information: ... However, all other cities pass the test. Phoenix always
+has many more digits past the decimal place when compared to all other cities' average
+temperatures. I do not know what is wrong in accumulation and/or calculation for Phoenix,
+but it is clearly a little bit wonky.
+
 
 Instructions:
     - review instructions in the course
@@ -21,20 +34,58 @@ import time
 from common import *
 
 from cse351 import *
+import queue
 
-THREADS = 0                 # TODO - set for your program
+THREADS = 200                 # TODO - set for your program
 WORKERS = 10
 RECORDS_TO_RETRIEVE = 5000  # Don't change
 
 
 # ---------------------------------------------------------------------------
-def retrieve_weather_data():
+def retrieve_weather_data(q_in, q_out, main_sem, worker_sem):
     # TODO - fill out this thread function (and arguments)
-    ...
+    while True:
+        main_sem.release()
+        info = q_in.get()
+
+        if info is None:
+            q_out.put(None)
+            break
+        
+        name, recno = info
+
+        datum = get_data_from_server(f'{TOP_API_URL}/record/{name}/{recno}')
+        date = datum['date']
+        temp = datum['temp']
+
+
+        q_out.put((name,date,temp))
+
+        worker_sem.release()
 
 
 # ---------------------------------------------------------------------------
 # TODO - Create Worker threaded class
+class WorkerThread(threading.Thread):
+
+    def __init__(self, q_in, worker_sem, noaa):
+        threading.Thread.__init__(self)
+        self.q = q_in
+        self.results = None
+        self.noaa = noaa
+        self.worker_sem = worker_sem
+    
+    def run(self):
+        while True:
+            with self.worker_sem:
+
+                datum = self.q.get()
+
+                if datum is None:
+                    return
+
+                self.noaa.add_datum(datum)
+
 
 
 # ---------------------------------------------------------------------------
@@ -42,10 +93,19 @@ def retrieve_weather_data():
 class NOAA:
 
     def __init__(self):
-        ...
+        self.city_dict = {city: list() for city in CITIES}
+    
+
+    def add_datum(self, datum):
+
+        city = datum[0]
+        self.city_dict[city].append((datum[1],datum[2]))
+
 
     def get_temp_details(self, city):
-        return 0.0
+        if len(self.city_dict[city]) < 1:
+            return 0.0
+        return sum(item[-1] for item in self.city_dict[city])/len(self.city_dict[city])
 
 
 # ---------------------------------------------------------------------------
@@ -98,13 +158,45 @@ def main():
     print('===================================')
     for name in CITIES:
         city_details[name] = get_data_from_server(f'{TOP_API_URL}/city/{name}')
-        print(f'{name:>15}: Records = {city_details[name]['records']:,}')
+        print(f"{name:>15}: Records = {city_details[name]['records']:,}")
     print('===================================')
+
 
     records = RECORDS_TO_RETRIEVE
 
     # TODO - Create any queues, pipes, locks, barriers you need
+    q_main = queue.Queue()
+    main_slots = threading.Semaphore(10)
 
+    q_workers = queue.Queue()
+    worker_slots = threading.Semaphore(0)
+
+
+    threads = [threading.Thread(target=retrieve_weather_data, args=(q_main,q_workers,main_slots,worker_slots)) for _ in range(THREADS)]
+    
+    workers = [WorkerThread(q_workers,worker_slots,noaa) for _ in range(WORKERS)]
+
+    for t in threads:
+        t.start()
+
+    for w in workers:
+        w.start()
+
+    for city in CITIES:
+        for i in range(RECORDS_TO_RETRIEVE):
+            main_slots.acquire()
+            q_main.put((city,i))
+    
+    for i in range(THREADS):
+        q_main.put(None)
+
+
+
+    for t in threads:
+        t.join()
+
+    for w in workers:
+        w.join()
 
 
 

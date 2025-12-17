@@ -54,4 +54,4 @@ When a Log() object is created without a filename, the Log() object will create 
 
 This class, `Plots`, is used to create simple Matplotlib plots.
 
-Currently, is contains the methods `line_plot` and `bar_plot`.
+Currently, it contains the methods `line_plot` and `bar_plot`.

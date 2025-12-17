@@ -35,6 +35,7 @@ TODO
 from datetime import datetime, timedelta
 import threading
 from common import *
+import queue
 
 # Include cse 351 common Python files
 from cse351 import *
@@ -42,18 +43,50 @@ from cse351 import *
 # global
 call_count = 0
 
-def get_urls(film6, kind):
-    global call_count
+class MyThread(threading.Thread):
+    def __init__(self,url):
+        self.url = url
+        self.results = None
+        threading.Thread.__init__(self)
 
+    def get_name(self):
+        item = get_data_from_server(self.url)
+        return item['name']
+
+    def run(self):
+        self.results = self.get_name()
+
+
+def fetch_urls(q, film6, kind):
+    
     urls = film6[kind]
     print(kind)
     for url in urls:
+        q.put(url)
+        # print(f"Producer: Produced {url}")
+
+    q.put(None)
+        
+
+def consumer(q):
+    global call_count
+
+    threads = []
+    while True:
+        url = q.get()
+        if url is None:
+            break
+
         call_count += 1
-        item = get_data_from_server(url)
-        print(f'  - {item['name']}')
+        data = get_data_from_server(url)
+
+        print(f"  - {data['name']}")
+
 
 def main():
     global call_count
+
+    threads_num = 30
 
     log = Log(show_terminal=True)
     log.start_timer('Starting to retrieve data from the server')
@@ -62,12 +95,34 @@ def main():
     call_count += 1
     print_dict(film6)
 
-    # Retrieve people
-    get_urls(film6, 'characters')
-    get_urls(film6, 'planets')
-    get_urls(film6, 'starships')
-    get_urls(film6, 'vehicles')
-    get_urls(film6, 'species')
+    # Shared queue
+    q = queue.Queue()
+
+    # Create consumer threads
+    threads = []
+    for i in range(threads_num):
+        new_thread = threading.Thread(target=consumer, args=(q,))
+        threads.append(new_thread)
+
+    # Start all threads
+    for thread in threads:
+        thread.start()
+
+    # Add urls to shared queue
+    kinds = ['characters','planets','starships','vehicles','species']
+    for kind in kinds:
+        print(kind)
+        for url in film6[kind]:
+            q.put(url)
+
+    # Implement sentinel to communicate end of queue (one for each thread)
+    for i in range(threads_num):
+        q.put(None)
+
+    # Join all threads
+    for thread in threads:
+        thread.join()
+
 
     log.stop_timer('Total Time To complete')
     log.write(f'There were {call_count} calls to the server')

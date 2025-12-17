@@ -2,7 +2,7 @@
 
 ### Overview
 
-You will create multiple producers that each create random numbers and adds them to a common queue.  The multiple consumers will takes values from the queue and test if see if the number is a prime.  If it's a prime, it will be appended to a common file.
+You will create multiple producers that each create random numbers and adds them to a common queue.  The multiple consumers will take values from the queue and test to see if the number is a prime.  If it's a prime, it will be appended to a common file.
 
 ### Assignment
 

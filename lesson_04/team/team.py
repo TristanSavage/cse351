@@ -56,34 +56,77 @@ class Queue351():
         return len(self.__items) + extra
 
 # ---------------------------------------------------------------------------
-def producer():
+def producer(id, que, open_slots, taken_slots, barrier):
     for i in range(PRIME_COUNT):
         number = random.randint(1, 1_000_000_000_000)
         # TODO - place on queue for workers
+        open_slots.acquire()
+        que.put(number)
+
+        taken_slots.release()
+    
+    barrier.wait()
 
     # TODO - select one producer to send the "All Done" message
+    if id == 0:
+        for i in range(CONSUMERS):
+            open_slots.acquire()
+            que.put(None)
+            taken_slots.release()
 
 # ---------------------------------------------------------------------------
-def consumer():
+def consumer(que, open_slots, taken_slots):
     # TODO - get values from the queue and check if they are prime
-    # TODO - if prime, write to the file
+    while True:
+        taken_slots.acquire()
+        number = que.get()
+        open_slots.release()
+
     # TODO - if "All Done" message, exit the loop
-    ...
+        if number is None:
+            break
+
+    # TODO - if prime, write to the file
+        if is_prime(number):
+            print(f"Found prime: {number}")
+            with open(FILENAME, 'a') as f:
+                f.write(f"{number}\n")
+
 
 # ---------------------------------------------------------------------------
 def main():
 
     random.seed(102030)
 
+    # Clear File
+    with open(FILENAME, 'w') as f:
+        pass
+
     que = Queue351()
 
     # TODO - create semaphores for the queue (see Queue351 class)
+    open_slots = threading.Semaphore(MAX_QUEUE_SIZE)
+    taken_slots = threading.Semaphore(0)
 
     # TODO - create barrier
+    barrier = threading.Barrier(PRODUCERS)
 
-    # TODO - create producers threads (see PRODUCERS value)
+    # TODO - create producer threads (see PRODUCERS value)
+    producers = []
+    for i in range(PRODUCERS):
+        p = threading.Thread(target=producer, args=(i,que,open_slots,taken_slots,barrier))
+        p.start()
+        producers.append(p)
 
-    # TODO - create consumers threads (see CONSUMERS value)
+    # TODO - create consumer threads (see CONSUMERS value)
+    consumers = []
+    for i in range(CONSUMERS):
+        c = threading.Thread(target=consumer, args=(que,open_slots,taken_slots))
+        c.start()
+        consumers.append(c)
+
+    for t in producers + consumers:
+        t.join()
 
     if os.path.exists(FILENAME):
         with open(FILENAME, 'r') as f:

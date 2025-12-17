@@ -31,29 +31,111 @@ def main():
 
     bank = Bank()
 
-    # TODO - Add a ATM_Reader for each data file
 
-    test_balances(bank)
+    path = "/Users/tristanmaughan/Desktop/School/S9 Fall 2025/Parallelism and Concurrency/cse351-student-version/data_files"
+    threads = []
+    for i in range(9):
+        thread_path = path + "/atm-0" + str(i+1) + ".dat"
+        thread = ATM_Reader(thread_path, bank)
+        threads.append(thread)
+    
+    thread_path = path + "/atm-10.dat"
+    thread = ATM_Reader(thread_path, bank)
+    threads.append(thread)
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    # test_balances(bank)
+
+
+    for account_num in range(1,21):
+        bank.print_balance(str(account_num))
 
     log.stop_timer('Total time')
 
 
 # ===========================================================================
-class ATM_Reader():
-    # TODO - implement this class here
-    ...
+class ATM_Reader(threading.Thread):
+
+    def __init__(self, atm_file, bank):
+        self.atm_file = atm_file
+        self.bank = bank
+        self.results = None
+        threading.Thread.__init__(self)
+
+    def run(self):
+        with open(self.atm_file, "r") as file:
+            for line in file:
+                # process each line here
+                line = line.strip()
+                if line.__contains__('#'):
+                    pass
+                else:
+                    parts = line.split(',')
+                    
+                    if parts[1] == 'w':
+                        self.bank.withdraw(parts[0],parts[2])
+                    elif parts[1] == 'd':
+                        self.bank.deposit(parts[0],parts[2])
 
 
 # ===========================================================================
 class Account():
-    # TODO - implement this class here
-    ...
+
+    def __init__(self):
+        self.balance = Money('0.00')
+
+    def deposit(self, amount):
+        dep = Money(amount)
+        self.balance.add(dep)
+
+    def withdraw(self, amount):
+        wit = Money(amount)
+        self.balance.sub(wit)
+
+    def get_balance(self):
+        return self.balance
 
 
 # ===========================================================================
 class Bank():
-    # TODO - implement this class here
-    ...
+
+    def __init__(self):
+        self.accounts = dict()
+        self.locks = [threading.Lock() for _ in range(20)]
+
+    def deposit(self, account, amount):
+        if account not in self.accounts:
+            self.accounts[account] = Account()
+
+        self.locks[int(account)-1].acquire()
+        try:
+            self.accounts[account].deposit(amount)
+        finally:
+            self.locks[int(account)-1].release()
+
+    def withdraw(self, account, amount):
+        if account not in self.accounts:
+            self.accounts[account] = Account()
+
+        self.locks[int(account)-1].acquire()
+        try:
+            self.accounts[account].withdraw(amount)
+        finally:
+            self.locks[int(account)-1].release()
+
+    def get_balance(self, account):
+        if account not in self.accounts:
+            self.accounts[account] = Account()
+        self.accounts[account].get_balance()
+
+    def print_balance(self,account):
+        balance = self.accounts[account].get_balance()
+        print(account, balance)
 
 
 # ---------------------------------------------------------------------------

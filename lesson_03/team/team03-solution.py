@@ -54,7 +54,7 @@ def worker(que):
             break
 
         data = get_data_from_server(url)
-        print(f'  - {data['name']}')
+        print(f"  - {data['name']}")
 
 
 def main():

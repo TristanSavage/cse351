@@ -19,7 +19,7 @@ class MyThread(threading.Thread):
 
 my_thread = MyThread("Thread-1", 1234)    # Creates the thread
 my_thread.start()                         # This calls run() in the class
-my_thread.join()                          # wait it (ie., the run() function) to finish
+my_thread.join()                          # wait for it (ie., the run() function) to finish
 
 answer = my_thread.results
 print(f'The answer from the thread is: {answer}')

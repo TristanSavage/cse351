@@ -106,12 +106,14 @@ class ThreadingSimpleServer(ThreadingMixIn, HTTPServer):
 def run():
     global master_dict
 
-    if not os.path.exists('data.json'):
-        print('Error the file "data.json" not found')
+    path = '/Users/tristanmaughan/Desktop/School/S9 Fall 2025/Parallelism and Concurrency/cse351-student-version/lesson_03/team/data.json'
+
+    if not os.path.exists(path):
+        print(f'Error: the file "{path}" not found')
         return
 
     # load dict
-    with open('data.json') as f:
+    with open(path) as f:
         data = f.read()
       
     # reconstructing the data as a dictionary

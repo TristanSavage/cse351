@@ -42,15 +42,42 @@ from cse351 import *
 # global
 call_count = 0
 
+class MyThread(threading.Thread):
+    def __init__(self,url):
+        self.url = url
+        self.results = None
+        threading.Thread.__init__(self)
+
+
+    def get_name(self):
+  
+        item = get_data_from_server(self.url)
+        return item['name']
+
+    def run(self):
+        self.results = self.get_name()
+
 def get_urls(film6, kind):
     global call_count
 
     urls = film6[kind]
     print(kind)
+    threads = []
     for url in urls:
         call_count += 1
-        item = get_data_from_server(url)
-        print(f'  - {item['name']}')
+        new_thread = MyThread(url)
+        threads.append(new_thread)
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    for thread in threads:
+        name = thread.results
+        print(f"  - {name}")
+
 
 def main():
     global call_count
